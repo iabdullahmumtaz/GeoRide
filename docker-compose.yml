@@ -1,0 +1,36 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - georide_mongo:/data/db
+    ports:
+      - "27017:27017"
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "6019:6019"
+    environment:
+      PORT: 6019
+      MONGODB_URI: mongodb://mongo:27017/georide
+      JWT_SECRET: ${JWT_SECRET:-georide-dev-secret-change-in-production}
+      CLIENT_URL: http://localhost:5019
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:6019
+        VITE_SOCKET_URL: http://localhost:6019
+    restart: unless-stopped
+    ports:
+      - "5019:80"
+    depends_on:
+      - backend
+
+volumes:
+  georide_mongo:
